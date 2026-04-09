@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generador de Codigos de Barras - Kefir</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #15202b;
+      --muted: #5b6b7a;
+      --primary: #0b6efd;
+      --primary-hover: #0a58ca;
+      --border: #d6dde5;
+      --ok: #1f8f4e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px 28px;
+    }
+
+    .header {
+      margin-bottom: 14px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.97rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+    }
+
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .controls {
+      padding: 16px;
+    }
+
+    .controls h2,
+    .preview h2 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+    }
+
+    .products-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+      max-height: 360px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .product-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 20px 1fr auto 78px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .product-item label {
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .code-tag {
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .qty-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .ean-config {
+      margin: 0 0 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fbff;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ean-config label {
+      font-size: 0.82rem;
+      color: #2c3e50;
+      display: grid;
+      gap: 4px;
+    }
+
+    .ean-config input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .size-config {
+      margin: 0 0 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fbff;
+      display: grid;
+      gap: 8px;
+    }
+
+    .pos-config {
+      margin: 0 0 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fbff;
+      display: grid;
+      gap: 5px;
+    }
+
+    .pos-config label {
+      font-size: 0.88rem;
+      color: #2c3e50;
+      font-weight: 600;
+    }
+
+    .pos-config input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .pos-config {
+      margin: 0 0 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fbff;
+      display: grid;
+      gap: 5px;
+    }
+
+    .pos-config label {
+      font-size: 0.88rem;
+      color: #2c3e50;
+      font-weight: 600;
+    }
+
+    .pos-config input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .size-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .size-value {
+      min-width: 60px;
+      text-align: center;
+      font-weight: 700;
+      color: #2a3e52;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-light {
+      background: #edf2f7;
+      color: #243447;
+    }
+
+    .helper {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .preview {
+      padding: 16px;
+    }
+
+    .labels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .label-card {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+    }
+
+    .label-title {
+      margin: 0 0 7px;
+      font-size: 0.85rem;
+      color: #253142;
+      min-height: 34px;
+    }
+
+    .barcode-wrap {
+      width: 3.5cm;
+      height: 1.5cm;
+      background: #fff;
+      border: 1px solid #b6c2d0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 0 auto;
+    }
+
+    .barcode-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #fbfcfd;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1 class="title">Generador de codigos de barras - Kefir</h1>
+      <p class="subtitle">Selecciona los productos y exporta en PDF con etiqueta de 3.5 cm x 1.5 cm.</p>
+    </header>
+
+    <section class="layout">
+      <section class="card controls">
+        <h2>Productos</h2>
+        <div class="ean-config">
+          <label>
+            Prefijo GS1 (pais)
+            <input id="ean-prefix" value="750" maxlength="3" inputmode="numeric" />
+          </label>
+          <label>
+            Codigo de fabricante (5 digitos)
+            <input id="ean-manufacturer" value="12345" maxlength="5" inputmode="numeric" />
+          </label>
+        </div>
+        <div class="size-config">
+          <div class="size-row">
+            <span>Ancho etiqueta</span>
+            <button id="btn-width-minus" class="btn-light" type="button">-</button>
+            <span id="label-width-value" class="size-value">3.5 cm</span>
+            <button id="btn-width-plus" class="btn-light" type="button">+</button>
+          </div>
+          <div class="size-row">
+            <span>Alto etiqueta</span>
+            <button id="btn-height-minus" class="btn-light" type="button">-</button>
+            <span id="label-height-value" class="size-value">1.5 cm</span>
+            <button id="btn-height-plus" class="btn-light" type="button">+</button>
+          </div>
+        </div>
+        <div class="pos-config">
+          <label for="point-of-sale">Punto de venta (opcional)</label>
+          <input id="point-of-sale" type="text" placeholder="Ejemplo: Sucursal Roma / CEDIS Norte" />
+        </div>
+        <div id="products-list" class="products-list"></div>
+
+        <div class="actions">
+          <button id="btn-select-all" class="btn-light" type="button">Seleccionar todos</button>
+          <button id="btn-clear" class="btn-light" type="button">Limpiar seleccion</button>
+          <button id="btn-generate" class="btn-primary" type="button">Generar codigos</button>
+          <button id="btn-pdf" class="btn-primary" type="button">Exportar PDF</button>
+        </div>
+
+        <p class="helper">
+          Formato del codigo de barras: <strong>EAN-13</strong>. Estructura: prefijo GS1 + fabricante + articulo + digito de control.
+        </p>
+      </section>
+
+      <section class="card preview">
+        <h2>Vista previa</h2>
+        <div id="labels-grid" class="labels-grid">
+          <div class="empty">Aun no hay codigos generados.</div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <script>
+    const PRODUCTS = [
+      { name: "Natural 250 ml", articleCode: "246" },
+      { name: "Natural 940 ml", articleCode: "247" },
+      { name: "Natural 500 ml", articleCode: "248" },
+      { name: "Fruta 250 ml", articleCode: "249" },
+      { name: "Fruta 500 ml", articleCode: "250" },
+      { name: "Fruta 940 ml", articleCode: "251" }
+    ];
+
+    const productsListEl = document.getElementById("products-list");
+    const labelsGridEl = document.getElementById("labels-grid");
+    const eanPrefixEl = document.getElementById("ean-prefix");
+    const eanManufacturerEl = document.getElementById("ean-manufacturer");
+    const pointOfSaleEl = document.getElementById("point-of-sale");
+    const btnWidthMinus = document.getElementById("btn-width-minus");
+    const btnWidthPlus = document.getElementById("btn-width-plus");
+    const btnHeightMinus = document.getElementById("btn-height-minus");
+    const btnHeightPlus = document.getElementById("btn-height-plus");
+    const labelWidthValueEl = document.getElementById("label-width-value");
+    const labelHeightValueEl = document.getElementById("label-height-value");
+    const btnSelectAll = document.getElementById("btn-select-all");
+    const btnClear = document.getElementById("btn-clear");
+    const btnGenerate = document.getElementById("btn-generate");
+    const btnPdf = document.getElementById("btn-pdf");
+
+    let generatedItems = [];
+    const LABEL_SIZE_STEP_CM = 0.1;
+    const MIN_LABEL_WIDTH_CM = 2.0;
+    const MAX_LABEL_WIDTH_CM = 8.0;
+    const MIN_LABEL_HEIGHT_CM = 1.0;
+    const MAX_LABEL_HEIGHT_CM = 5.0;
+    const labelConfig = {
+      widthCm: 3.5,
+      heightCm: 1.5
+    };
+    
+
+    function renderProducts() {
+      productsListEl.innerHTML = "";
+
+      PRODUCTS.forEach((product, index) => {
+        const item = document.createElement("div");
+        item.className = "product-item";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = `prod-${index}`;
+        checkbox.dataset.articleCode = product.articleCode;
+        checkbox.dataset.name = product.name;
+
+        const label = document.createElement("label");
+        label.setAttribute("for", checkbox.id);
+        label.textContent = product.name;
+
+        const codeTag = document.createElement("span");
+        codeTag.className = "code-tag";
+        codeTag.textContent = product.articleCode;
+
+        const qtyInput = document.createElement("input");
+        qtyInput.type = "number";
+        qtyInput.className = "qty-input";
+        qtyInput.min = "1";
+        qtyInput.step = "1";
+        qtyInput.value = "1";
+        qtyInput.title = "Cantidad";
+        qtyInput.dataset.qtyFor = checkbox.id;
+
+        item.appendChild(checkbox);
+        item.appendChild(label);
+        item.appendChild(codeTag);
+        item.appendChild(qtyInput);
+        productsListEl.appendChild(item);
+      });
+    }
+
+    function normalizeDigits(value) {
+      return String(value || "").replace(/\D/g, "");
+    }
+
+    function calculateEan13CheckDigit(base12) {
+      let sum = 0;
+      for (let i = 0; i < base12.length; i += 1) {
+        const digit = Number(base12[i]);
+        const position = i + 1;
+        sum += position % 2 === 0 ? digit * 3 : digit;
+      }
+      return String((10 - (sum % 10)) % 10);
+    }
+
+    function buildEan13(articleCode) {
+      const prefix = normalizeDigits(eanPrefixEl.value).padStart(3, "0").slice(0, 3);
+      const manufacturer = normalizeDigits(eanManufacturerEl.value).padStart(5, "0").slice(0, 5);
+      const article = normalizeDigits(articleCode).padStart(4, "0").slice(0, 4);
+      const base12 = `${prefix}${manufacturer}${article}`;
+      const checkDigit = calculateEan13CheckDigit(base12);
+      return `${base12}${checkDigit}`;
+    }
+
+    function getQtyInputByCheckboxId(id) {
+      return productsListEl.querySelector(`input[data-qty-for='${id}']`);
+    }
+
+    function getSelectedProducts() {
+      const selected = [];
+      const checkboxes = productsListEl.querySelectorAll("input[type='checkbox']");
+      const pointOfSale = (pointOfSaleEl.value || "").trim();
+
+      checkboxes.forEach((checkbox) => {
+        if (checkbox.checked) {
+          const qtyInput = getQtyInputByCheckboxId(checkbox.id);
+          const qty = Math.max(1, Number(qtyInput ? qtyInput.value : 1) || 1);
+          const ean13 = buildEan13(checkbox.dataset.articleCode);
+
+          for (let i = 0; i < qty; i += 1) {
+            selected.push({
+              name: checkbox.dataset.name,
+              articleCode: checkbox.dataset.articleCode,
+              ean13,
+              pointOfSale
+            });
+          }
+        }
+      });
+      return selected;
+    }
+
+    function createBarcodePngDataUrl(value) {
+      return new Promise((resolve, reject) => {
+        const svg = createBarcodeSvg(value);
+        const svgMarkup = new XMLSerializer().serializeToString(svg);
+        const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+        const image = new Image();
+
+        image.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 560;
+          canvas.height = 240;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+
+        image.onerror = () => reject(new Error("No se pudo convertir el codigo a imagen PNG."));
+        image.src = svgDataUrl;
+      });
+    }
+
+    function createBarcodeSvg(value) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      JsBarcode(svg, value, {
+        format: "EAN13",
+        displayValue: true,
+        fontSize: 11,
+        height: 31,
+        margin: 0,
+        width: 1.15,
+        lineColor: "#000000"
+      });
+      return svg;
+    }
+
+    function updateLabelSizeUI() {
+      labelWidthValueEl.textContent = `${labelConfig.widthCm.toFixed(1)} cm`;
+      labelHeightValueEl.textContent = `${labelConfig.heightCm.toFixed(1)} cm`;
+    }
+
+    function adjustLabelSize(key, delta, min, max) {
+      const nextValue = Math.min(max, Math.max(min, labelConfig[key] + delta));
+      labelConfig[key] = Math.round(nextValue * 10) / 10;
+      updateLabelSizeUI();
+      renderPreview(generatedItems);
+    }
+
+    function renderPreview(items) {
+      labelsGridEl.innerHTML = "";
+
+      if (!items.length) {
+        labelsGridEl.innerHTML = '<div class="empty">Aun no hay codigos generados.</div>';
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "label-card";
+
+        const title = document.createElement("p");
+        title.className = "label-title";
+        const posSuffix = item.pointOfSale ? ` - PV: ${item.pointOfSale}` : "";
+        title.textContent = `${item.name} - EAN: ${item.ean13}${posSuffix}`;
+
+        const wrap = document.createElement("div");
+        wrap.className = "barcode-wrap";
+        wrap.style.width = `${labelConfig.widthCm}cm`;
+        wrap.style.height = `${labelConfig.heightCm}cm`;
+
+        const barcodeSvg = createBarcodeSvg(item.ean13);
+        wrap.appendChild(barcodeSvg);
+
+        card.appendChild(title);
+        card.appendChild(wrap);
+        labelsGridEl.appendChild(card);
+      });
+    }
+
+    async function exportPdf(items) {
+      if (!items.length) {
+        alert("Selecciona al menos un producto y genera los codigos primero.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const labelWidthCm = labelConfig.widthCm;
+      const labelHeightCm = labelConfig.heightCm;
+      const labelWidthMm = labelWidthCm * 10;
+      const labelHeightMm = labelHeightCm * 10;
+      const gapX = 6;
+      const gapY = 8;
+      const margin = 10;
+
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+      });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const cols = Math.max(1, Math.floor((pageWidth - margin * 2 + gapX) / (labelWidthMm + gapX)));
+      const rows = Math.max(1, Math.floor((pageHeight - margin * 2 + gapY) / (labelHeightMm + gapY)));
+      const perPage = cols * rows;
+
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        if (index > 0 && index % perPage === 0) {
+          pdf.addPage();
+        }
+
+        const pageIndex = index % perPage;
+        const col = pageIndex % cols;
+        const row = Math.floor(pageIndex / cols);
+        const x = margin + col * (labelWidthMm + gapX);
+        const y = margin + row * (labelHeightMm + gapY);
+
+        const pngDataUrl = await createBarcodePngDataUrl(item.ean13);
+
+        pdf.addImage(pngDataUrl, "PNG", x, y + 0.5, labelWidthMm, labelHeightMm - 1);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7);
+        pdf.text(item.name, x, Math.max(4, y - 1.3));
+        if (item.pointOfSale) {
+          pdf.setFontSize(6);
+          pdf.text(`PV: ${item.pointOfSale}`, x, y + labelHeightMm + 2.5);
+        }
+      }
+
+      pdf.save("codigos_barras_kefir.pdf");
+    }
+
+    btnSelectAll.addEventListener("click", () => {
+      productsListEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+        cb.checked = true;
+      });
+    });
+
+    btnClear.addEventListener("click", () => {
+      productsListEl.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+        cb.checked = false;
+      });
+      productsListEl.querySelectorAll(".qty-input").forEach((qty) => {
+        qty.value = "1";
+      });
+      generatedItems = [];
+      renderPreview(generatedItems);
+    });
+
+    btnGenerate.addEventListener("click", () => {
+      const prefix = normalizeDigits(eanPrefixEl.value);
+      const manufacturer = normalizeDigits(eanManufacturerEl.value);
+      if (prefix.length !== 3) {
+        alert("El prefijo GS1 debe tener exactamente 3 digitos (por ejemplo, 750).");
+        return;
+      }
+      if (manufacturer.length !== 5) {
+        alert("El codigo de fabricante debe tener exactamente 5 digitos.");
+        return;
+      }
+
+      generatedItems = getSelectedProducts();
+      renderPreview(generatedItems);
+    });
+
+    btnPdf.addEventListener("click", async () => {
+      btnPdf.disabled = true;
+      btnPdf.textContent = "Exportando...";
+      try {
+        await exportPdf(generatedItems);
+      } catch (error) {
+        alert(`No se pudo exportar el PDF: ${error.message}`);
+      } finally {
+        btnPdf.disabled = false;
+        btnPdf.textContent = "Exportar PDF";
+      }
+    });
+
+    btnWidthMinus.addEventListener("click", () => {
+      adjustLabelSize("widthCm", -LABEL_SIZE_STEP_CM, MIN_LABEL_WIDTH_CM, MAX_LABEL_WIDTH_CM);
+    });
+    btnWidthPlus.addEventListener("click", () => {
+      adjustLabelSize("widthCm", LABEL_SIZE_STEP_CM, MIN_LABEL_WIDTH_CM, MAX_LABEL_WIDTH_CM);
+    });
+    btnHeightMinus.addEventListener("click", () => {
+      adjustLabelSize("heightCm", -LABEL_SIZE_STEP_CM, MIN_LABEL_HEIGHT_CM, MAX_LABEL_HEIGHT_CM);
+    });
+    btnHeightPlus.addEventListener("click", () => {
+      adjustLabelSize("heightCm", LABEL_SIZE_STEP_CM, MIN_LABEL_HEIGHT_CM, MAX_LABEL_HEIGHT_CM);
+    });
+
+    renderProducts();
+    updateLabelSizeUI();
+  </script>
+</body>
+</html>
